@@ -1,0 +1,9 @@
+node_modules
+coverage
+.git
+.github
+data
+tests
+.env
+*.log
+eslint.config.cjs

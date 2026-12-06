@@ -1,0 +1,30 @@
+
+services:
+  taskmanager:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: taskmanager:1.0
+    container_name: taskmanager
+
+    ports:
+      - "3000:3000"
+
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+
+    volumes:
+      - taskmanager_data:/app/data
+
+    restart: unless-stopped
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  taskmanager_data:

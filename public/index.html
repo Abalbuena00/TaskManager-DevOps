@@ -1,0 +1,450 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskManager - ITLA</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        header {
+            background: #172554;
+            color: white;
+            padding: 24px 6%;
+        }
+
+        header h1 {
+            margin: 0 0 8px;
+        }
+
+        header p {
+            margin: 0;
+            color: #cbd5e1;
+        }
+
+        main {
+            max-width: 1000px;
+            margin: 35px auto;
+            padding: 0 20px;
+        }
+
+        .estadisticas {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .tarjeta {
+            background: white;
+            padding: 22px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px #0000000d;
+        }
+
+        .tarjeta h3 {
+            margin: 0;
+            font-size: 15px;
+            color: #64748b;
+        }
+
+        .numero {
+            font-size: 32px;
+            font-weight: bold;
+            margin: 12px 0 0;
+        }
+
+        .azul { color: #2563eb; }
+        .amarillo { color: #b45309; }
+        .verde { color: #15803d; }
+
+        form {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        input {
+            flex: 1;
+            min-width: 0;
+            padding: 13px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            padding: 12px 18px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        li {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 16px 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .hecha {
+            text-decoration: line-through;
+            color: #64748b;
+        }
+
+        .estado {
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .pendiente {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .completada {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .mensaje {
+            padding: 14px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        footer {
+            text-align: center;
+            color: #64748b;
+            padding: 30px;
+            font-size: 14px;
+        }
+
+        .acciones {
+            display: flex;
+            gap: 8px;
+        }
+
+        .eliminar {
+            background: #dc2626;
+        }
+
+        .eliminar:hover {
+            background: #b91c1c;
+        }
+
+        li > span:first-child {
+            flex: 1;
+            overflow-wrap: anywhere;
+        }
+
+        @media (max-width: 600px) {
+            .estadisticas {
+                grid-template-columns: 1fr;
+            }
+
+            form {
+                flex-direction: column;
+            }
+
+            li {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>TaskManager</h1>
+        <p>Sistema de gestión de tareas</p>
+    </header>
+
+    <main>
+
+        <section class="estadisticas">
+            <div class="tarjeta">
+                <h3>Total de tareas</h3>
+                <p id="total" class="numero azul">0</p>
+            </div>
+
+            <div class="tarjeta">
+                <h3>Pendientes</h3>
+                <p id="pendientes" class="numero amarillo">0</p>
+            </div>
+
+            <div class="tarjeta">
+                <h3>Completadas</h3>
+                <p id="completadas" class="numero verde">0</p>
+            </div>
+        </section>
+
+        <section class="tarjeta">
+
+            <h2>Mis tareas</h2>
+
+            <div id="mensaje" class="mensaje"
+                 role="status" hidden></div>
+
+            <form id="formulario">
+                <input id="titulo" type="text"
+                       placeholder="Escribe una nueva tarea..."
+                       aria-label="Nueva tarea" required>
+
+                <button type="submit">+ Agregar tarea</button>
+            </form>
+
+            <ul id="lista"></ul>
+
+            <p id="vacio" hidden>
+                No hay tareas registradas.
+            </p>
+
+        </section>
+
+    </main>
+
+    <footer>
+        TaskManager | Proyecto final DevOps - ITLA
+    </footer>
+
+    <script>
+        const lista = document.getElementById('lista');
+        const formulario = document.getElementById('formulario');
+        const titulo = document.getElementById('titulo');
+
+        let temporizador;
+
+        function mostrarMensaje(texto, error = false) {
+            const mensaje = document.getElementById('mensaje');
+
+            clearTimeout(temporizador);
+
+            mensaje.textContent = texto;
+            mensaje.className = error ? 'mensaje error' : 'mensaje';
+            mensaje.hidden = false;
+
+            temporizador = setTimeout(() => {
+                mensaje.hidden = true;
+            }, 5000);
+        }
+
+        async function cargarTareas() {
+            try {
+                const respuesta = await fetch('/api/tareas');
+
+                if (!respuesta.ok) {
+                    throw new Error('No se pudieron consultar las tareas');
+                }
+
+                const tareas = await respuesta.json();
+
+                lista.innerHTML = '';
+
+                const completadas = tareas.filter(
+                    tarea => tarea.completada
+                ).length;
+
+                document.getElementById('total').textContent =
+                    tareas.length;
+
+                document.getElementById('pendientes').textContent =
+                    tareas.length - completadas;
+
+                document.getElementById('completadas').textContent =
+                    completadas;
+
+                document.getElementById('vacio').hidden =
+                    tareas.length !== 0;
+
+                tareas.forEach(tarea => {
+                    const elemento = document.createElement('li');
+                    const nombre = document.createElement('span');
+                    const estado = document.createElement('span');
+                    const boton = document.createElement('button');
+
+                    nombre.textContent = tarea.titulo;
+
+                    if (tarea.completada) {
+                        nombre.className = 'hecha';
+                    }
+
+                    estado.textContent = tarea.completada
+                        ? 'Completada'
+                        : 'Pendiente';
+
+                    estado.className = tarea.completada
+                        ? 'estado completada'
+                        : 'estado pendiente';
+
+                    boton.textContent = tarea.completada
+                        ? 'Reabrir'
+                        : 'Completar';
+
+                    boton.onclick = async () => {
+                        boton.disabled = true;
+
+                        try {
+                            await cambiarEstado(tarea.id);
+                        } finally {
+                            boton.disabled = false;
+                        }
+                    };
+
+                    const botonEliminar = document.createElement('button');
+
+                    botonEliminar.textContent = 'Eliminar';
+                    botonEliminar.className = 'eliminar';
+
+                    botonEliminar.onclick = () => eliminarTarea(tarea.id);
+
+                    const acciones = document.createElement('div');
+                    acciones.className = 'acciones';
+
+                    acciones.append(boton, botonEliminar);
+
+                    elemento.append(nombre, estado, acciones);
+                    lista.appendChild(elemento);
+                });
+
+                return true;
+
+            } catch (error) {
+                mostrarMensaje(
+                    'No hay conexión con la API de tareas.', true
+                );
+
+                return false;
+            }
+        }
+
+        formulario.addEventListener('submit', async evento => {
+            evento.preventDefault();
+
+            const valor = titulo.value.trim();
+            const boton = formulario.querySelector('button');
+
+            if (!valor) {
+                mostrarMensaje('Debes escribir una tarea.', true);
+                return;
+            }
+
+            boton.disabled = true;
+
+            try {
+                const respuesta = await fetch('/api/tareas', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ titulo: valor })
+                });
+
+                if (!respuesta.ok) {
+                    throw new Error('Error al registrar');
+                }
+
+                titulo.value = '';
+
+                if (await cargarTareas()) {
+                    mostrarMensaje('Tarea registrada correctamente.');
+                }
+
+            } catch (error) {
+                mostrarMensaje('No se pudo registrar la tarea.', true);
+            } finally {
+                boton.disabled = false;
+            }
+        });
+
+        async function cambiarEstado(id) {
+            try {
+                const respuesta = await fetch('/api/tareas/' + id, {
+                    method: 'PATCH'
+                });
+
+                if (!respuesta.ok) {
+                    throw new Error('Error al actualizar');
+                }
+
+                if (await cargarTareas()) {
+                    mostrarMensaje('Estado actualizado correctamente.');
+                }
+
+            } catch (error) {
+                mostrarMensaje('No se pudo actualizar la tarea.', true);
+            }
+        }
+
+        async function eliminarTarea(id) {
+        const confirmar = confirm(
+            '¿Estás seguro de que deseas eliminar esta tarea?'
+        );
+
+        if (!confirmar) {
+            return;
+        }
+
+        try {
+            const respuesta = await fetch('/api/tareas/' + id, {
+                method: 'DELETE'
+            });
+
+            if (!respuesta.ok) {
+                throw new Error('Error al eliminar');
+            }
+
+            if (await cargarTareas()) {
+                mostrarMensaje('Tarea eliminada correctamente.');
+            }
+
+        } catch (error) {
+            mostrarMensaje('No se pudo eliminar la tarea.', true);
+        }
+    }
+
+        cargarTareas();
+    </script>
+
+</body>
+</html>
