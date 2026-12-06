@@ -45,14 +45,28 @@ jobs:
           docker run -d --name taskmanager-test \
             -p 3000:3000 taskmanager:test
 
+      - name: Esperar inicio del servidor
+        run: |
+          for i in {1..30}; do
+            if curl --fail --silent --max-time 3 \
+              http://127.0.0.1:3000/health; then
+              echo "Servidor disponible correctamente"
+              exit 0
+            fi
+
+            echo "Esperando servidor... intento $i de 30"
+            sleep 2
+          done
+
+          echo "El servidor no pudo iniciar correctamente"
+          docker logs taskmanager-test
+          exit 1
+
       - name: Verificar funcionamiento
         run: |
-          curl --fail --retry 10 --retry-delay 2 \
-            --retry-connrefused \
-            http://localhost:3000/health
-
-          curl --fail http://localhost:3000/metrics
-          curl --fail http://localhost:3000/api/tareas
+          curl --fail --show-error http://127.0.0.1:3000/health
+          curl --fail --show-error http://127.0.0.1:3000/metrics
+          curl --fail --show-error http://127.0.0.1:3000/api/tareas
 
       - name: Mostrar logs
         if: always()
