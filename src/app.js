@@ -1,8 +1,10 @@
 
 const express = require('express');
+const { registrarLog } = require('./logger');
 const { validarTitulo } = require('./validaciones');
 const path = require('path');
 const { conectarDB } = require('./database');
+
 
 function createApp(archivo = ':memory:') {
     const app = express();
@@ -26,13 +28,14 @@ function createApp(archivo = ':memory:') {
             }
 
             if (process.env.NODE_ENV !== 'test') {
-                console.log(JSON.stringify({
-                    nivel: 'info',
+                registrarLog('taskmanager', {
+                    nivel: res.statusCode >= 500 ? 'error' : 'info',
+                    evento: 'solicitud',
                     metodo: req.method,
                     ruta: req.path,
                     estado: res.statusCode,
                     ms: Date.now() - t0
-                }));
+                });
             }
         });
 

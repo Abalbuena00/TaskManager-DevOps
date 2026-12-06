@@ -5,7 +5,7 @@ services:
       context: .
       dockerfile: Dockerfile
 
-    image: taskmanager:1.0
+    image: ${TASKMANAGER_IMAGE:-taskmanager:1.0}
     container_name: taskmanager
 
     ports:
@@ -14,9 +14,44 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3000
+      LOG_FILE: /app/logs/central.jsonl
 
     volumes:
       - taskmanager_data:/app/data
+      - taskmanager_logs:/app/logs
+
+    restart: unless-stopped
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  monitor:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: ${TASKMANAGER_IMAGE:-taskmanager-monitor:1.0}
+    container_name: taskmanager-monitor
+
+    command: ["node", "src/monitor.js"]
+
+    environment:
+      NODE_ENV: production
+      APP_URL: http://taskmanager:3000
+      LOG_FILE: /app/logs/central.jsonl
+
+    volumes:
+      - taskmanager_logs:/app/logs
+
+    depends_on:
+      taskmanager:
+        condition: service_healthy
+
+    healthcheck:
+      disable: true
 
     restart: unless-stopped
 
@@ -28,3 +63,4 @@ services:
 
 volumes:
   taskmanager_data:
+  taskmanager_logs:

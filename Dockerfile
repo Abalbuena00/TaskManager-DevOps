@@ -8,7 +8,7 @@ RUN npm ci --omit=dev
 COPY src ./src
 COPY public ./public
 
-RUN mkdir -p /app/data && chown node:node /app/data
+RUN mkdir -p /app/data /app/logs && chown node:node /app/data /app/logs
 
 ENV NODE_ENV=production
 ENV PORT=3000
