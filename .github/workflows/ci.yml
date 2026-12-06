@@ -1,0 +1,102 @@
+
+name: TaskManager CI-CD
+
+on:
+  push:
+    branches: [main]
+
+  pull_request:
+    branches: [main]
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Integracion continua
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Obtener codigo fuente
+        uses: actions/checkout@v6
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Analisis estatico ESLint
+        run: npm run lint
+
+      - name: Ejecutar pruebas automatizadas
+        run: npm test
+
+      - name: Construir imagen Docker
+        run: docker build -t taskmanager:test .
+
+      - name: Ejecutar contenedor
+        run: |
+          docker run -d --name taskmanager-test \
+            -p 3000:3000 taskmanager:test
+
+      - name: Verificar funcionamiento
+        run: |
+          curl --fail --retry 10 --retry-delay 2 \
+            --retry-connrefused \
+            http://localhost:3000/health
+
+          curl --fail http://localhost:3000/metrics
+          curl --fail http://localhost:3000/api/tareas
+
+      - name: Mostrar logs
+        if: always()
+        run: docker logs taskmanager-test || true
+
+      - name: Eliminar contenedor de prueba
+        if: always()
+        run: docker rm -f taskmanager-test || true
+
+  cd:
+    name: Publicacion de imagen Docker
+    needs: ci
+
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Obtener codigo fuente
+        uses: actions/checkout@v6
+
+      - name: Definir nombre de imagen
+        run: |
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - name: Autenticar en GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Construir imagen de produccion
+        run: |
+          docker build \
+            --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            -t "$IMAGE:latest" \
+            -t "$IMAGE:$GITHUB_SHA" .
+
+      - name: Publicar imagen
+        run: |
+          docker push "$IMAGE:latest"
+          docker push "$IMAGE:$GITHUB_SHA"
